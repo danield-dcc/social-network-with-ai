@@ -1,15 +1,8 @@
 import { nanoid } from 'nanoid'
-import { pool } from './pool.ts'
+import { db, runQuery } from './db.ts'
+import { transcriptions } from './schema.ts'
 
-export type Transcription = {
-  id: string
-  youtube_url: string
-  youtube_id: string
-  content: string
-  created_by: string
-  created_at: Date
-  updated_at: Date
-}
+export type Transcription = typeof transcriptions.$inferSelect
 
 export type CreateTranscriptionInput = Pick<
   Transcription,
@@ -17,11 +10,17 @@ export type CreateTranscriptionInput = Pick<
 >
 
 export async function createTranscription(input: CreateTranscriptionInput): Promise<Transcription> {
-  const { rows } = await pool.query<Transcription>(
-    `INSERT INTO transcriptions (id, youtube_url, youtube_id, content, created_by)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING *`,
-    [nanoid(), input.youtube_url, input.youtube_id, input.content, input.created_by],
+  const rows = await runQuery(
+    db
+      .insert(transcriptions)
+      .values({
+        id: nanoid(),
+        youtube_url: input.youtube_url,
+        youtube_id: input.youtube_id,
+        content: input.content,
+        created_by: input.created_by,
+      })
+      .returning(),
   )
 
   // INSERT ... RETURNING de uma única linha sempre devolve exatamente uma linha
@@ -29,11 +28,6 @@ export async function createTranscription(input: CreateTranscriptionInput): Prom
 }
 
 export async function listTranscriptions(): Promise<Transcription[]> {
-  const { rows } = await pool.query<Transcription>(
-    `SELECT id, youtube_url, youtube_id, content, created_by, created_at, updated_at
-     FROM transcriptions
-     ORDER BY created_at`,
-  )
-
-  return rows
+  // return db.query.transcriptions.findMany()
+  return runQuery(db.select().from(transcriptions).orderBy(transcriptions.created_at))
 }
