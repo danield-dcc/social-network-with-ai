@@ -4,20 +4,28 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/server.ts",
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "db:migrate": "postgrator",
+    "dev": "node --watch --env-file-if-exists=.env.local src/server.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node --env-file-if-exists=.env.local dist/server.js",
+    "env:setup": "cp .env.example .env.local",
+    "local:setup": "pnpm run env:setup && pnpm run infra:up && pnpm run db:migrate"
   },
   "dependencies": {
     "@fastify/type-provider-zod": "^1.0.4",
     "fastify": "^5.12.10",
     "nanoid": "^6.0.2",
+    "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tsconfig/node24": "^24.0.6",
     "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "postgrator-cli": "^10.0.0",
     "typescript": "^7.1.2"
   }
 }
